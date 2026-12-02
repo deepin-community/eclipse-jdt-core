@@ -1,1 +1,17 @@
-.pc/
+/*/bin/
+*~
+*.rej
+*.bak
+*.patch
+javacore.*
+heapdump.*
+core.*
+Snap.*
+/*/bin-resources/
+/*/binext/
+/*/binprocessors/
+/*/antbin/
+
+# maven
+/*/target/
+/target/

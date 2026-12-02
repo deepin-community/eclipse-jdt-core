@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2000, 2019 IBM Corporation and others.
+ * Copyright (c) 2000, 2022 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -7,7 +7,7 @@
  * https://www.eclipse.org/legal/epl-2.0/
  *
  * SPDX-License-Identifier: EPL-2.0
- *Contributors:
+ * Contributors:
  *     IBM Corporation - initial API and implementation
  *******************************************************************************/
 package org.eclipse.jdt.core.dom;
@@ -81,6 +81,10 @@ class DefaultASTVisitor extends ASTVisitor {
 	}
 	@Override
 	public void endVisit(BreakStatement node) {
+		endVisitNode(node);
+	}
+	@Override
+	public void endVisit(CaseDefaultExpression node) {
 		endVisitNode(node);
 	}
 	@Override
@@ -165,6 +169,10 @@ class DefaultASTVisitor extends ASTVisitor {
 		endVisitNode(node);
 	}
 	@Override
+	public void endVisit(GuardedPattern node) {
+		endVisitNode(node);
+	}
+	@Override
 	public void endVisit(IfStatement node) {
 		endVisitNode(node);
 	}
@@ -190,6 +198,14 @@ class DefaultASTVisitor extends ASTVisitor {
 	}
 	@Override
 	public void endVisit(Javadoc node) {
+		endVisitNode(node);
+	}
+	@Override
+	public void endVisit(JavaDocRegion node) {
+		endVisitNode(node);
+	}
+	@Override
+	public void endVisit(JavaDocTextElement node) {
 		endVisitNode(node);
 	}
 	@Override
@@ -244,6 +260,10 @@ class DefaultASTVisitor extends ASTVisitor {
 		endVisitNode(node);
 	}
 	@Override
+	public void endVisit(ModuleQualifiedName node) {
+		endVisitNode(node);
+	}
+	@Override
 	public void endVisit(NameQualifiedType node) {
 		endVisitNode(node);
 	}
@@ -254,6 +274,10 @@ class DefaultASTVisitor extends ASTVisitor {
 	}
 	@Override
 	public void endVisit(NullLiteral node) {
+		endVisitNode(node);
+	}
+	@Override
+	public void endVisit(NullPattern node) {
 		endVisitNode(node);
 	}
 	@Override
@@ -270,6 +294,10 @@ class DefaultASTVisitor extends ASTVisitor {
 	}
 	@Override
 	public void endVisit(ParenthesizedExpression node) {
+		endVisitNode(node);
+	}
+	@Override
+	public void endVisit(PatternInstanceofExpression node) {
 		endVisitNode(node);
 	}
 	@Override
@@ -290,6 +318,14 @@ class DefaultASTVisitor extends ASTVisitor {
 	}
 	@Override
 	public void endVisit(QualifiedType node) {
+		endVisitNode(node);
+	}
+	@Override
+	public void endVisit(RecordDeclaration node) {
+		endVisitNode(node);
+	}
+	@Override
+	public void endVisit(RecordPattern node) {
 		endVisitNode(node);
 	}
 	@Override
@@ -353,6 +389,10 @@ class DefaultASTVisitor extends ASTVisitor {
 		endVisitNode(node);
 	}
 	@Override
+	public void endVisit(TagProperty node) {
+		endVisitNode(node);
+	}
+	@Override
 	public void endVisit(TextBlock node) {
 		endVisitNode(node);
 	}
@@ -391,6 +431,10 @@ class DefaultASTVisitor extends ASTVisitor {
 	}
 	@Override
 	public void endVisit(TypeParameter node) {
+		endVisitNode(node);
+	}
+	@Override
+	public void endVisit(TypePattern node) {
 		endVisitNode(node);
 	}
 	@Override
@@ -479,6 +523,10 @@ class DefaultASTVisitor extends ASTVisitor {
 		return visitNode(node);
 	}
 	@Override
+	public boolean visit(CaseDefaultExpression node) {
+		return visitNode(node);
+	}
+	@Override
 	public boolean visit(CastExpression node) {
 		return visitNode(node);
 	}
@@ -560,6 +608,10 @@ class DefaultASTVisitor extends ASTVisitor {
 		return visitNode(node);
 	}
 	@Override
+	public boolean visit(GuardedPattern node) {
+		return visitNode(node);
+	}
+	@Override
 	public boolean visit(IfStatement node) {
 		return visitNode(node);
 	}
@@ -590,6 +642,14 @@ class DefaultASTVisitor extends ASTVisitor {
 			return visitNode(node);
 		}
 		return false;
+	}
+	@Override
+	public boolean visit(JavaDocRegion node) {
+		return visitNode(node);
+	}
+	@Override
+	public boolean visit(JavaDocTextElement node) {
+		return visitNode(node);
 	}
 	@Override
 	public boolean visit(LabeledStatement node) {
@@ -639,6 +699,10 @@ class DefaultASTVisitor extends ASTVisitor {
 		return visitNode(node);
 	}
 	@Override
+	public boolean visit(ModuleQualifiedName node) {
+		return visitNode(node);
+	}
+	@Override
 	public boolean visit(MethodRefParameter node) {
 		return visitNode(node);
 	}
@@ -656,6 +720,10 @@ class DefaultASTVisitor extends ASTVisitor {
 		return visitNode(node);
 	}
 	@Override
+	public boolean visit(NullPattern node) {
+		return visitNode(node);
+	}
+	@Override
 	public boolean visit(NumberLiteral node) {
 		return visitNode(node);
 	}
@@ -669,6 +737,10 @@ class DefaultASTVisitor extends ASTVisitor {
 	}
 	@Override
 	public boolean visit(ParenthesizedExpression node) {
+		return visitNode(node);
+	}
+	@Override
+	public boolean visit(PatternInstanceofExpression node) {
 		return visitNode(node);
 	}
 	@Override
@@ -690,6 +762,14 @@ class DefaultASTVisitor extends ASTVisitor {
 	}
 	@Override
 	public boolean visit(QualifiedType node) {
+		return visitNode(node);
+	}
+	@Override
+	public boolean visit(RecordDeclaration node) {
+		return visitNode(node);
+	}
+	@Override
+	public boolean visit(RecordPattern node) {
 		return visitNode(node);
 	}
 	@Override
@@ -764,6 +844,11 @@ class DefaultASTVisitor extends ASTVisitor {
 	}
 
 	@Override
+	public boolean visit(TagProperty node) {
+		return visitNode(node);
+	}
+
+	@Override
 	public boolean visit(TextBlock node) {
 		return visitNode(node);
 	}
@@ -810,6 +895,11 @@ class DefaultASTVisitor extends ASTVisitor {
 
 	@Override
 	public boolean visit(TypeParameter node) {
+		return visitNode(node);
+	}
+
+	@Override
+	public boolean visit(TypePattern node) {
 		return visitNode(node);
 	}
 

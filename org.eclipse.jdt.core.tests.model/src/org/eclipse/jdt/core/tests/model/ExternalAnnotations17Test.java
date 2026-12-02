@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2015, 2019 GK Software SE, and others.
+ * Copyright (c) 2015, 2022 GK Software SE, and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -709,5 +709,241 @@ public class ExternalAnnotations17Test extends ExternalAnnotations18Test {
 		} finally {
 			Platform.removeLogListener(listener);
 		}
+	}
+	// wrong selector
+	public void testBogusAnnotationFile3() throws Exception {
+		LogListener listener = new LogListener();
+		try {
+			Platform.addLogListener(listener);
+
+			myCreateJavaProject("TestLibs");
+			String lib1Content =
+					"package libs;\n" +
+					"\n" +
+					"public interface Lib1<T> {\n" +
+					"	public Lib1<T> getLib();\n" +
+					"}\n";
+			addLibraryWithExternalAnnotations(this.project, "lib1.jar", "annots", new String[] {
+					"/UnannotatedLib/libs/Lib1.java",
+					lib1Content
+				}, null);
+			createFileInProject("annots/libs", "Lib1.eea",
+					"class libs/Lib1\n" +
+					"\n" +
+					"()V\n" +
+					"foo\n");
+
+			// type check sources:
+			IPackageFragment fragment = this.project.getPackageFragmentRoots()[0].createPackageFragment("tests", true, null);
+			ICompilationUnit cu = fragment.createCompilationUnit("Test1.java",
+					"package tests;\n" +
+					"import org.eclipse.jdt.annotation.*;\n" +
+					"\n" +
+					"import libs.Lib1;\n" +
+					"\n" +
+					"public class Test1 {\n" +
+					"	@NonNull Lib1<String> test0(Lib1<String> stringLib) {\n" +
+					"		return stringLib.getLib();\n" +
+					"	}\n" +
+					"}\n",
+					true, new NullProgressMonitor()).getWorkingCopy(new NullProgressMonitor());
+			CompilationUnit reconciled = cu.reconcile(getJLS8(), true, null, new NullProgressMonitor());
+			IProblem[] problems = reconciled.getProblems();
+			assertProblems(problems, new String[] {
+					"Pb(912) Null type safety: The expression of type 'Lib1<String>' needs unchecked conversion to conform to '@NonNull Lib1<String>'",
+			}, new int[] { 8 });
+
+			assertEquals("number of log entries", 1, listener.loggedStatus.size());
+			final Throwable exception = listener.loggedStatus.get(0).getException();
+			assertEquals("logged message", "Illegal selector in external annotation file for libs/Lib1 at line 3: \"()V\"", exception.getMessage());
+		} finally {
+			Platform.removeLogListener(listener);
+		}
+	}
+	// invalid raw signature
+	public void testBogusAnnotationFile4() throws Exception {
+		LogListener listener = new LogListener();
+		try {
+			Platform.addLogListener(listener);
+
+			myCreateJavaProject("TestLibs");
+			String lib1Content =
+					"package libs;\n" +
+					"\n" +
+					"public interface Lib1<T> {\n" +
+					"	public Lib1<T> getLib();\n" +
+					"}\n";
+			addLibraryWithExternalAnnotations(this.project, "lib1.jar", "annots", new String[] {
+					"/UnannotatedLib/libs/Lib1.java",
+					lib1Content
+				}, null);
+			createFileInProject("annots/libs", "Lib1.eea",
+					"class libs/Lib1\n" +
+					"\n" +
+					"foo\n" +
+					" wrong()\n");
+
+			// type check sources:
+			IPackageFragment fragment = this.project.getPackageFragmentRoots()[0].createPackageFragment("tests", true, null);
+			ICompilationUnit cu = fragment.createCompilationUnit("Test1.java",
+					"package tests;\n" +
+					"import org.eclipse.jdt.annotation.*;\n" +
+					"\n" +
+					"import libs.Lib1;\n" +
+					"\n" +
+					"public class Test1 {\n" +
+					"	@NonNull Lib1<String> test0(Lib1<String> stringLib) {\n" +
+					"		return stringLib.getLib();\n" +
+					"	}\n" +
+					"}\n",
+					true, new NullProgressMonitor()).getWorkingCopy(new NullProgressMonitor());
+			CompilationUnit reconciled = cu.reconcile(getJLS8(), true, null, new NullProgressMonitor());
+			IProblem[] problems = reconciled.getProblems();
+			assertProblems(problems, new String[] {
+					"Pb(912) Null type safety: The expression of type 'Lib1<String>' needs unchecked conversion to conform to '@NonNull Lib1<String>'",
+			}, new int[] { 8 });
+
+			assertEquals("number of log entries", 1, listener.loggedStatus.size());
+			final Throwable exception = listener.loggedStatus.get(0).getException();
+			assertEquals("logged message", "Illegal format in external annotation file for libs/Lib1 at line 4: invalid signature \"wrong()\"", exception.getMessage());
+		} finally {
+			Platform.removeLogListener(listener);
+		}
+	}
+	// invalid annotated signature
+	public void testBogusAnnotationFile5() throws Exception {
+		LogListener listener = new LogListener();
+		try {
+			Platform.addLogListener(listener);
+
+			myCreateJavaProject("TestLibs");
+			String lib1Content =
+					"package libs;\n" +
+					"\n" +
+					"public interface Lib1<T> {\n" +
+					"	public Lib1<T> getLib();\n" +
+					"}\n";
+			addLibraryWithExternalAnnotations(this.project, "lib1.jar", "annots", new String[] {
+					"/UnannotatedLib/libs/Lib1.java",
+					lib1Content
+				}, null);
+			createFileInProject("annots/libs", "Lib1.eea",
+					"class libs/Lib1\n" +
+					"\n" +
+					"foo\n" +
+					" ()V\n" +
+					" wrong()\n");
+
+			// type check sources:
+			IPackageFragment fragment = this.project.getPackageFragmentRoots()[0].createPackageFragment("tests", true, null);
+			ICompilationUnit cu = fragment.createCompilationUnit("Test1.java",
+					"package tests;\n" +
+					"import org.eclipse.jdt.annotation.*;\n" +
+					"\n" +
+					"import libs.Lib1;\n" +
+					"\n" +
+					"public class Test1 {\n" +
+					"	@NonNull Lib1<String> test0(Lib1<String> stringLib) {\n" +
+					"		return stringLib.getLib();\n" +
+					"	}\n" +
+					"}\n",
+					true, new NullProgressMonitor()).getWorkingCopy(new NullProgressMonitor());
+			CompilationUnit reconciled = cu.reconcile(getJLS8(), true, null, new NullProgressMonitor());
+			IProblem[] problems = reconciled.getProblems();
+			assertProblems(problems, new String[] {
+					"Pb(912) Null type safety: The expression of type 'Lib1<String>' needs unchecked conversion to conform to '@NonNull Lib1<String>'",
+			}, new int[] { 8 });
+
+			assertEquals("number of log entries", 1, listener.loggedStatus.size());
+			final Throwable exception = listener.loggedStatus.get(0).getException();
+			assertEquals("logged message", "Illegal format in external annotation file for libs/Lib1 at line 5: invalid signature \"wrong()\"", exception.getMessage());
+		} finally {
+			Platform.removeLogListener(listener);
+		}
+	}
+
+	public void testBug565246() throws Exception {
+		myCreateJavaProject("TestForloop");
+		this.project.setOption(JavaCore.COMPILER_PB_INCLUDE_ASSERTS_IN_NULL_ANALYSIS, JavaCore.ENABLED);
+
+		// std API missing from jclMin:
+		IPackageFragment fragment = this.project.getPackageFragmentRoots()[0].createPackageFragment("java.lang", true, null);
+		ICompilationUnit unit = fragment.createCompilationUnit("Iterable.java",
+				"package java.lang;\n" +
+				"public interface Iterable<T> {\n" +
+				"	@org.eclipse.jdt.annotation.NonNull java.util.Iterator<T> iterator();\n" +
+				"}\n",
+				true, new NullProgressMonitor()).getWorkingCopy(new NullProgressMonitor());
+
+		createFileInProject("annots/java/util", "Iterator.eea",
+				"class java/util/Iterator\n" +
+				"\n" +
+				"next\n" +
+				" ()TE;\n" +
+				" ()T1E;\n" + // this @NonNull should be respected by analysis of ForeachStatement
+				"\n");
+		addEeaToVariableEntry("JCL17_LIB", "annots");
+
+		fragment = this.project.getPackageFragmentRoots()[0].createPackageFragment("tests", true, null);
+		unit = fragment.createCompilationUnit("B.java",
+				"package tests;\n" +
+				"\n" +
+				"import java.util.Iterator;\n" +
+				"\n" +
+				"import org.eclipse.jdt.annotation.*;\n" +
+				"\n" +
+				"@NonNullByDefault\n" +
+				"public class B<E> extends A<E> {\n" +
+				"\n" +
+				"	public void barKOWithForLoop(I<? extends E> c) {\n" +
+				"		for (E e : c) {\n" +
+				"			foo(e); //<-- WRONG: Null type safety: The expression of type 'E' needs unchecked conversion to conform to '@NonNull E'\n" +
+				"		}\n" +
+				"	}\n" +
+				"\n" +
+				"	public void barOKWithWhileIteratorLoop(I<? extends E> c) {\n" +
+				"		Iterator<? extends E> it = c.iterator();\n" +
+				"		while (it.hasNext()) {\n" +
+				"			E e = it.next(); // <-- OK\n" +
+				"			foo(e);\n" +
+				"		}\n" +
+				"	}\n" +
+				"\n" +
+				"	public void foo(E e) { }\n" +
+				"}\n" +
+				"\n" +
+				"@NonNullByDefault\n" +
+				"abstract class A<E> implements I<E> {\n" +
+				"\n" +
+				"	@Nullable public E e;\n" +
+				"\n" +
+				"	public Iterator<E> iterator() {\n" +
+				"		return new Iterator<E>() {\n" +
+				"			public boolean hasNext() {\n" +
+				"				return false;\n" +
+				"			}\n" +
+				"			public E next() {\n" +
+				"				E e = A.this.e;\n" +
+				"				assert e != null;\n" +
+				"				return e;\n" +
+				"			}\n" +
+				"			public void remove() {}\n" +
+				"		};\n" +
+				"	}\n" +
+				"\n" +
+				"	public void foo(E e) {\n" +
+				"		throw new RuntimeException();\n" +
+				"	}\n" +
+				"}\n" +
+				"\n" +
+				"@NonNullByDefault\n" +
+				"interface I<E> extends Iterable<E> {\n" +
+				"	public Iterator<E> iterator();\n" +
+				"	public void foo(E e);\n" +
+				"}\n",
+				true, new NullProgressMonitor()).getWorkingCopy(new NullProgressMonitor());
+		CompilationUnit reconciled = unit.reconcile(getJLS8(), true, null, new NullProgressMonitor());
+		IProblem[] problems = reconciled.getProblems();
+		assertNoProblems(problems);
 	}
 }

@@ -10,6 +10,7 @@
  *
  * Contributors:
  *     IBM Corporation - initial API and implementation
+ *     Microsoft Corporation - contribution for bug 575562 - improve completion search performance
  *******************************************************************************/
 package org.eclipse.jdt.core.search;
 
@@ -185,6 +186,7 @@ public abstract class SearchPattern {
 	 * Match rule: The search pattern contains a Camel Case expression.
 	 * <p>
 	 * Examples:
+	 * </p>
 	 * <ul>
 	 * 	<li>'NPE' type string pattern will match
 	 * 		'NullPointerException' and 'NoPermissionException' types,</li>
@@ -196,7 +198,7 @@ public abstract class SearchPattern {
 	 * of other match rule flags are combined with this one, then match rule validation
 	 * will return a modified rule in order to perform a better appropriate search request
 	 * (see {@link #validateMatchRule(String, int)} for more details).
-	 * <p>
+	 *
 	 * @see #camelCaseMatch(String, String) for a detailed explanation of Camel
 	 * 	Case matching.
 	 *
@@ -222,10 +224,10 @@ public abstract class SearchPattern {
 	 * of other match rule flags are combined with this one, then match rule validation
 	 * will return a modified rule in order to perform a better appropriate search request
 	 * (see {@link #validateMatchRule(String, int)} for more details).
-	 * <p>
+	 *
 	 * @see CharOperation#camelCaseMatch(char[], char[], boolean) for a detailed
 	 * explanation of Camel Case matching.
-	 *<p>
+	 *
 	 * @since 3.4
 	 */
 	public static final int R_CAMELCASE_SAME_PART_COUNT_MATCH = 0x0100;
@@ -362,6 +364,7 @@ public SearchPattern(int matchRule) {
 		this.matchRule &= ~R_PREFIX_MATCH;
 	}
 }
+
 /**
  * @noreference This method is not intended to be referenced by clients.
  * @nooverride This method is not intended to be re-implemented or extended by clients.
@@ -1530,7 +1533,6 @@ private static SearchPattern createPackagePattern(String patternString, int limi
  *				<li><code>/pack.X</code> find in the unnamed module.</li>
  *				<li><code>ALL-UNNAMED/pack.X</code> find in the unnamed module.</li>
  *			</ul>
- *			<p>
  * 	</li>
  * 	<li>Method patterns have the following syntax:
  * 		<p><b><code>[declaringType '.'] ['&lt;' typeArguments '&gt;'] methodName ['(' parameterTypes ')'] [returnType]</code></b></p>
@@ -2474,6 +2476,30 @@ public void decodeIndexKey(char[] key) {
  * @nooverride This method is not intended to be re-implemented or extended by clients.
  */
 public void findIndexMatches(Index index, IndexQueryRequestor requestor, SearchParticipant participant, IJavaSearchScope scope, IProgressMonitor monitor) throws IOException {
+	findIndexMatches(index, requestor, participant, scope, true, monitor);
+}
+
+/**
+ * Query a given index for matching entries. Assumes the sender has
+ * opened the index and will close when finished.
+ *
+ * This API provides a flag to control whether to skip resolving
+ * document name for the matching entries. If a SearchPattern subclass
+ * has a different implementation of index matching, they have to
+ * override this API to support document name resolving feature.
+ *
+ * @param index the target index to query
+ * @param requestor the search requestor
+ * @param participant the search participant
+ * @param scope the search scope where the search results should be found
+ * @param resolveDocumentName whether to skip the document name resolving
+ *                            for the matching entries
+ * @param monitor a progress monitor
+ *
+ * @noreference This method is not intended to be referenced by clients.
+ * @nooverride This method is not intended to be re-implemented or extended by clients.
+ */
+public void findIndexMatches(Index index, IndexQueryRequestor requestor, SearchParticipant participant, IJavaSearchScope scope, boolean resolveDocumentName, IProgressMonitor monitor) throws IOException {
 	if (monitor != null && monitor.isCanceled()) throw new OperationCanceledException();
 	try {
 		index.startQuery();
@@ -2490,10 +2516,15 @@ public void findIndexMatches(Index index, IndexQueryRequestor requestor, SearchP
 			SearchPattern decodedResult = pattern.getBlankPattern();
 			decodedResult.decodeIndexKey(entry.getWord());
 			if (pattern.matchesDecodedKey(decodedResult)) {
-				// TODO (kent) some clients may not need the document names
-				String[] names = entry.getDocumentNames(index);
-				for (int j = 0, n = names.length; j < n; j++)
-					acceptMatch(names[j], containerPath, separator, decodedResult, requestor, participant, scope, monitor);
+				// Since resolve document name is expensive, leave the decision to the search client
+				// to decide whether to do so.
+				if (resolveDocumentName) {
+					String[] names = entry.getDocumentNames(index);
+					for (int j = 0, n = names.length; j < n; j++)
+						acceptMatch(names[j], containerPath, separator, decodedResult, requestor, participant, scope, monitor);
+				} else {
+					acceptMatch("", containerPath, separator, decodedResult, requestor, participant, scope, monitor); //$NON-NLS-1$
+				}
 			}
 		}
 	} finally {
@@ -2686,7 +2717,6 @@ public boolean matchesName(char[] pattern, char[] name) {
  * 	that as soon as the string pattern contains one pattern character, the pattern
  * 	match flag will be set and all other match flags reset: validation of rule 2)
  * 	followed by rule 3)...</i>
- *<p>
  *
  * @param stringPattern The string pattern
  * @param matchRule The match rule

@@ -8,12 +8,40 @@
             </message_arguments>
         </filter>
     </resource>
-    <resource path="dom/org/eclipse/jdt/core/dom/ASTNode.java" type="org.eclipse.jdt.core.dom.ASTNode">
-        <filter comment="To fix the mistake and considering nodes added till 107 in BETA Branch" id="388194388">
+    <resource path="dom/org/eclipse/jdt/core/dom/AST.java" type="org.eclipse.jdt.core.dom.AST">
+        <filter id="388194388">
             <message_arguments>
-                <message_argument value="org.eclipse.jdt.core.dom.ASTNode"/>
-                <message_argument value="MODULE_QUALIFIED_NAME"/>
-                <message_argument value="103"/>
+                <message_argument value="org.eclipse.jdt.core.dom.AST"/>
+                <message_argument value="JLS_Latest"/>
+                <message_argument value="18"/>
+            </message_arguments>
+        </filter>
+    </resource>
+    <resource path="dom/org/eclipse/jdt/core/dom/AbstractTagElement.java" type="org.eclipse.jdt.core.dom.AbstractTagElement">
+        <filter id="576725006">
+            <message_arguments>
+                <message_argument value="IDocElement"/>
+                <message_argument value="AbstractTagElement"/>
+            </message_arguments>
+        </filter>
+        <filter id="576778288">
+            <message_arguments>
+                <message_argument value="ASTNode"/>
+                <message_argument value="AbstractTagElement"/>
+            </message_arguments>
+        </filter>
+    </resource>
+    <resource path="dom/org/eclipse/jdt/core/dom/AbstractTextElement.java" type="org.eclipse.jdt.core.dom.AbstractTextElement">
+        <filter id="576725006">
+            <message_arguments>
+                <message_argument value="IDocElement"/>
+                <message_argument value="AbstractTextElement"/>
+            </message_arguments>
+        </filter>
+        <filter id="576778288">
+            <message_arguments>
+                <message_argument value="ASTNode"/>
+                <message_argument value="AbstractTextElement"/>
             </message_arguments>
         </filter>
     </resource>
@@ -70,6 +98,14 @@
             <message_arguments>
                 <message_argument value="ASTNode"/>
                 <message_argument value="Expression"/>
+            </message_arguments>
+        </filter>
+    </resource>
+    <resource path="dom/org/eclipse/jdt/core/dom/GuardedPattern.java" type="org.eclipse.jdt.core.dom.GuardedPattern">
+        <filter comment="Removed for preview feature Java 19" id="338792546">
+            <message_arguments>
+                <message_argument value="org.eclipse.jdt.core.dom.GuardedPattern"/>
+                <message_argument value="patternVariables()"/>
             </message_arguments>
         </filter>
     </resource>
@@ -133,6 +169,14 @@
             </message_arguments>
         </filter>
     </resource>
+    <resource path="dom/org/eclipse/jdt/core/dom/Modifier.java" type="org.eclipse.jdt.core.dom.Modifier$ModifierKeyword">
+        <filter id="336658481">
+            <message_arguments>
+                <message_argument value="org.eclipse.jdt.core.dom.Modifier.ModifierKeyword"/>
+                <message_argument value="WHEN_KEYWORD"/>
+            </message_arguments>
+        </filter>
+    </resource>
     <resource path="dom/org/eclipse/jdt/core/dom/ModuleQualifiedName.java" type="org.eclipse.jdt.core.dom.ModuleQualifiedName">
         <filter comment="Java 15 Merge" id="576778288">
             <message_arguments>
@@ -146,6 +190,14 @@
             <message_arguments>
                 <message_argument value="IDocElement"/>
                 <message_argument value="Name"/>
+            </message_arguments>
+        </filter>
+    </resource>
+    <resource path="dom/org/eclipse/jdt/core/dom/NullPattern.java" type="org.eclipse.jdt.core.dom.NullPattern">
+        <filter comment="Removed for preview feature Java 19" id="338792546">
+            <message_arguments>
+                <message_argument value="org.eclipse.jdt.core.dom.NullPattern"/>
+                <message_argument value="patternVariables()"/>
             </message_arguments>
         </filter>
     </resource>
@@ -181,19 +233,17 @@
             </message_arguments>
         </filter>
     </resource>
-    <resource path="dom/org/eclipse/jdt/core/dom/TagElement.java" type="org.eclipse.jdt.core.dom.TagElement">
+    <resource path="dom/org/eclipse/jdt/core/dom/TagProperty.java" type="org.eclipse.jdt.core.dom.TagProperty">
         <filter id="576725006">
             <message_arguments>
                 <message_argument value="IDocElement"/>
-                <message_argument value="TagElement"/>
+                <message_argument value="TagProperty"/>
             </message_arguments>
         </filter>
-    </resource>
-    <resource path="dom/org/eclipse/jdt/core/dom/TextElement.java" type="org.eclipse.jdt.core.dom.TextElement">
-        <filter id="576725006">
+        <filter id="576778288">
             <message_arguments>
-                <message_argument value="IDocElement"/>
-                <message_argument value="TextElement"/>
+                <message_argument value="ASTNode"/>
+                <message_argument value="TagProperty"/>
             </message_arguments>
         </filter>
     </resource>

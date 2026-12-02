@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: Eclipse JDT Core
-Source: https://github.com/eclipse/eclipse.jdt.core
+Source: https://github.com/eclipse-jdt/eclipse.jdt.core
 Files-Excluded: *.jar
                 *.class
 

@@ -24,7 +24,7 @@
 
   <!-- Eclipse Java Compiler Apt IDE -->
   <target name="org.eclipse.jdt.apt.pluggable.core" depends="org.eclipse.jdt.core,org.eclipse.jdt.apt.core,org.eclipse.jdt.compiler.apt">
-    <make-bundle name="org.eclipse.jdt.apt.pluggable.core" basedir="." depends="org.eclipse.jdt.core,org.eclipse.jdt.apt.core,org.eclipse.jdt.compiler.apt">
+    <make-bundle name="org.eclipse.jdt.apt.pluggable.core" basedir="." depends="org.eclipse.jdt.core,org.eclipse.jdt.apt.core,org.eclipse.jdt.compiler.apt" release="17">
       <pathelement path="/usr/share/java/equinox-common.jar"/>
       <pathelement path="/usr/share/java/eclipse-core-jobs.jar"/>
       <pathelement path="/usr/share/java/eclipse-core-resources.jar"/>
@@ -45,7 +45,7 @@
 
   <!-- Eclipse Java Compiler Apt -->
   <target name="org.eclipse.jdt.compiler.apt" depends="org.eclipse.jdt.core">
-    <make-bundle name="org.eclipse.jdt.compiler.apt" release="9" basedir="." depends="org.eclipse.jdt.core"/>
+    <make-bundle name="org.eclipse.jdt.compiler.apt" release="17" basedir="." depends="org.eclipse.jdt.core"/>
   </target>
 
   <!-- Eclipse Java Compiler Tool Support -->
