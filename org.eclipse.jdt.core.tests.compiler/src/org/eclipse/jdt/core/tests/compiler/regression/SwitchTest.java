@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2005, 2019 IBM Corporation and others.
+ * Copyright (c) 2005, 2022 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -3129,6 +3129,145 @@ public void testBug545518() {
 			"}\n"
 		},
 		message);
+}
+// https://bugs.eclipse.org/bugs/show_bug.cgi?id=576093
+public void testBug576093a() {
+	if (this.complianceLevel < ClassFileConstants.JDK1_8) {
+		return;
+	}
+	this.runConformTest(
+			new String[] {
+					"X.java",
+					"import java.util.HashMap;\n"
+					+ "import java.util.Map;\n"
+					+ "import java.util.Map.Entry;\n"
+					+ "\n"
+					+ "public class X {\n"
+					+ "	public static void main(String[] args) {\n"
+					+ "		Map<Z, Object> map = new HashMap<>();\n"
+					+ "		for (Entry<Z, Object> entry : map.entrySet()) {\n"
+					+ "			switch (entry.getKey()) {\n"
+					+ "			default:\n"
+					+ "				break;\n"
+					+ "			}\n"
+					+ "		}\n"
+					+ "		System.out.println(\"Success\");\n"
+					+ "	}\n"
+					+ "	enum Z {\n"
+					+ "		A\n"
+					+ "	}\n"
+					+ "}",
+			},
+			"Success");
+}
+// https://bugs.eclipse.org/bugs/show_bug.cgi?id=576093
+public void testBug576093b() {
+	if (this.complianceLevel < ClassFileConstants.JDK1_8) {
+		return;
+	}
+	this.runConformTest(
+			new String[] {
+				"X2.java",
+				"import java.util.Optional;\n"
+				+ "\n"
+				+ "public class X2 {\n"
+				+ "	public static void main(String[] args) {\n"
+				+ "		Optional<Z> o = Optional.of(Z.A);\n"
+				+ "		switch (o.get()) {\n"
+				+ "		default:\n"
+				+ "			break;\n"
+				+ "		}\n"
+				+ "		System.out.println(\"Success\");\n"
+				+ "	}\n"
+				+ "	enum Z {\n"
+				+ "		A\n"
+				+ "	}\n"
+				+ "}",
+			},
+			"Success");
+}
+public void testBug443576_1() {
+	if (this.complianceLevel < ClassFileConstants.JDK11) {
+		return;
+	}
+	Map options = getCompilerOptions();
+	options.put(CompilerOptions.OPTION_ReportFallthroughCase, CompilerOptions.ERROR);
+	this.runNegativeTest(new String[] {
+		"X.java",
+		"public class X {\n"
+		+ "    public enum E { A, B; }\n"
+		+ "    public String f(E e) {\n"
+		+ "        switch (e) {\n"
+		+ "            case A: return \"a\";\n"
+		+ "                break; //<-- ERROR: Unreachable code\n"
+		+ "            case B: return \"b\";   //<-- WARNING: Switch case may be entered by falling through previous case\n"
+		+ "                break; //<-- ERROR: Unreachable code\n"
+		+ "            default: return \"?\";  //<-- WARNING: Switch case may be entered by falling through previous case\n"
+		+ "                break; //<-- ERROR: Unreachable code\n"
+		+ "        }\n"
+		+ "    }  \n"
+		+ "}",
+	},
+		"----------\n" +
+		"1. ERROR in X.java (at line 6)\n" +
+		"	break; //<-- ERROR: Unreachable code\n" +
+		"	^^^^^^\n" +
+		"Unreachable code\n" +
+		"----------\n" +
+		"2. ERROR in X.java (at line 8)\n" +
+		"	break; //<-- ERROR: Unreachable code\n" +
+		"	^^^^^^\n" +
+		"Unreachable code\n" +
+		"----------\n" +
+		"3. ERROR in X.java (at line 10)\n" +
+		"	break; //<-- ERROR: Unreachable code\n" +
+		"	^^^^^^\n" +
+		"Unreachable code\n" +
+		"----------\n",
+	null,
+	true,
+	options);
+}
+// Same as above, but keep swap the return and break statements
+public void testBug443576_2() {
+	if (this.complianceLevel < ClassFileConstants.JDK11) {
+		return;
+	}
+	Map options = getCompilerOptions();
+	options.put(CompilerOptions.OPTION_ReportFallthroughCase, CompilerOptions.ERROR);
+	this.runNegativeTest(new String[] {
+		"X.java",
+		"public class X {\n"
+		+ "    public enum E { A, B; }\n"
+		+ "    public String f(E e) {\n"
+		+ "        switch (e) {\n"
+		+ "            case A: break;\n"
+		+ "                return \"a\"; //<-- ERROR: Unreachable code\n"
+		+ "            default: return \"?\";  //<-- WARNING: Switch case may be entered by falling through previous case\n"
+		+ "                break; //<-- ERROR: Unreachable code\n"
+		+ "        }\n"
+		+ "    }  \n"
+		+ "}",
+	},
+			"----------\n" +
+			"1. ERROR in X.java (at line 3)\n" +
+			"	public String f(E e) {\n" +
+			"	              ^^^^^^\n" +
+			"This method must return a result of type String\n" +
+			"----------\n" +
+			"2. ERROR in X.java (at line 6)\n" +
+			"	return \"a\"; //<-- ERROR: Unreachable code\n" +
+			"	^^^^^^^^^^^\n" +
+			"Unreachable code\n" +
+			"----------\n" +
+			"3. ERROR in X.java (at line 8)\n" +
+			"	break; //<-- ERROR: Unreachable code\n" +
+			"	^^^^^^\n" +
+			"Unreachable code\n" +
+			"----------\n",
+	null,
+	true,
+	options);
 }
 public static Class testClass() {
 	return SwitchTest.class;

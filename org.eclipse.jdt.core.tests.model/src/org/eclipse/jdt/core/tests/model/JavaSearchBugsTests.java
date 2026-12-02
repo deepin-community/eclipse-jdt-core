@@ -12432,7 +12432,6 @@ public void testBug323514() throws Exception {
 	} finally {
 		deleteExternalFile(libPath);
 		deleteProject("P");
-		org.eclipse.jdt.internal.core.search.processing.JobManager.VERBOSE = false;
 	}
 }
 public void testBug323514a() throws Exception {
@@ -12493,8 +12492,8 @@ public void testBug323514a() throws Exception {
 public void testBug323514b() throws Exception {
 	String libPath = getExternalResourcePath("lib323514.jar");
 	waitUntilIndexesReady();
-	boolean isDebugging = false; // turn to true to verify using the trace that the external jar file is not re-indexed while opening the project
-	org.eclipse.jdt.internal.core.search.processing.JobManager.VERBOSE = isDebugging;
+//	boolean isDebugging = false; // turn to true to verify using the trace that the external jar file is not re-indexed while opening the project
+//	org.eclipse.jdt.internal.core.search.processing.JobManager.VERBOSE = isDebugging;
 	try {
 		// Create project and external jar file
 		Util.createJar(
@@ -15300,4 +15299,23 @@ public void testBug547095_type_pattern_search_non_modular() throws Exception {
 		deleteProject("P");
 	}
 }
+
+public void testBug573486_showReferences_inMethodsAndFields_whenNoSource() throws CoreException, IOException {
+	addLibraryEntry(JAVA_PROJECT, "/JavaSearchBugs/lib/search_lib_no_source.jar", false);
+	try {
+		IType type = getClassFile("JavaSearchBugs", "lib/search_lib_no_source.jar", "java.util", "Observable.class").getType();
+		search(type, REFERENCES);
+		assertSearchResults(
+			"lib/search_lib_no_source.jar java.util.List<java.util.Observable> search.ReferenceSubject.methodRef() [No source] POTENTIAL_MATCH\n"
+			+ "lib/search_lib_no_source.jar void search.ReferenceSubject.methodRefParam1(java.util.Observable) [No source] POTENTIAL_MATCH\n"
+			+ "lib/search_lib_no_source.jar void search.ReferenceSubject.methodRefParam2(java.util.Observable, java.util.Observable) [No source] POTENTIAL_MATCH\n"
+			+ "lib/search_lib_no_source.jar T search.ReferenceSubject.methodRefTP() [No source] POTENTIAL_MATCH\n"
+			+ "lib/search_lib_no_source.jar search.ReferenceSubject.fieldRef [No source] POTENTIAL_MATCH"
+		);
+	}
+	finally {
+		removeClasspathEntry(JAVA_PROJECT, new Path("/JavaSearchBugs/lib/b211872_ws.jar"));
+	}
+}
+
 }

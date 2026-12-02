@@ -119,6 +119,8 @@ $Terminals
 	RestrictedIdentifierrecord
 	RestrictedIdentifiersealed
 	RestrictedIdentifierpermits
+	BeginCaseElement
+	RestrictedIdentifierWhen
 
 --    BodyMarker
 
@@ -228,7 +230,9 @@ Goal ::= '->' SwitchLabelCaseLhs
 -- JSR 360 Restricted
 Goal ::= RestrictedIdentifiersealed Modifiersopt
 Goal ::= RestrictedIdentifierpermits PermittedSubclasses
-
+-- jsr 427 --
+Goal ::= BeginCaseElement Pattern
+Goal ::= RestrictedIdentifierWhen Expression
 /:$readableName Goal:/
 
 Literal -> IntegerLiteral
@@ -651,7 +655,7 @@ TypeDeclaration ::= ';'
 -----------------------------------------------
 TypeDeclaration -> EnumDeclaration
 TypeDeclaration -> AnnotationTypeDeclaration
--- 14 preview feature
+-- Java 14 feature
 TypeDeclaration -> RecordDeclaration
 /:$readableName TypeDeclaration:/
 
@@ -763,7 +767,7 @@ ClassMemberDeclaration -> InterfaceDeclaration
 -- 1.5 feature
 ClassMemberDeclaration -> EnumDeclaration
 ClassMemberDeclaration -> AnnotationTypeDeclaration
--- 14 preview feature
+-- Java 14 feature
 ClassMemberDeclaration -> RecordDeclaration
 /:$readableName ClassMemberDeclaration:/
 
@@ -1111,7 +1115,7 @@ InterfaceMemberDeclaration -> RecordDeclaration
 /:$readableName InterfaceMemberDeclaration:/
 
 -----------------------------------------------
--- 14 preview feature : record type
+-- 14 feature : record type
 -----------------------------------------------
 
 RecordDeclaration ::= RecordHeaderPart RecordBody
@@ -1219,11 +1223,11 @@ CompactConstructorHeaderName ::= Modifiersopt TypeParameters 'Identifier'
 /:$compliance 14:/
 
 -----------------------------------------------
--- 14 preview feature : end of record type
+-- 14 feature : end of record type
 -----------------------------------------------
 
 -----------------------------------------------
--- 14 preview feature : instanceof pattern matching
+-- 16 feature : instanceof pattern matching
 -----------------------------------------------
 
 InstanceofExpression -> RelationalExpression
@@ -1240,12 +1244,63 @@ InstanceofClassic ::= 'instanceof' Modifiersopt Type
 /.$putCase consumeInstanceOfClassic(); $break ./
 /:$readableName InstanceofClassic:/
 
-InstanceofPattern ::=  InstanceofClassic Identifier
+InstanceofPattern ::=  'instanceof' Pattern
 /.$putCase consumeInstanceofPattern(); $break ./
 /:$readableName InstanceofPattern:/
 
+
+Pattern -> TypePattern
+Pattern -> ParenthesizedPattern
+Pattern -> RecordPattern
+/.$putCase consumePattern(); $break ./
+/:$readableName Pattern:/
+
+ParenthesizedPattern ::= PushLPAREN Pattern PushRPAREN
+/.$putCase consumeParenthesizedPattern(); $break ./
+/:$readableName ParenthesizedPattern:/
+
+TypePattern ::= Modifiersopt Type 'Identifier'
+/.$putCase consumeTypePattern(); $break ./
+/:$readableName TypePattern:/
+
 -----------------------------------------------
--- 14 preview feature : end of instanceof pattern matching
+-- 16 feature : end of instanceof pattern matching
+-----------------------------------------------
+
+-----------------------------------------------
+-- 19 preview feature : record patterns
+-----------------------------------------------
+
+RecordPattern ::= Modifiersopt Type RecordStructurePattern
+/.$putCase consumeRecordPattern(); $break ./
+/:$readableName RecordPattern:/
+/:$compliance 19:/
+
+RecordPattern ::= Modifiersopt Type RecordStructurePattern 'Identifier'
+/.$putCase consumeRecordPatternWithId(); $break ./
+/:$readableName RecordPatternWithId:/
+/:$compliance 19:/
+
+RecordStructurePattern ::= PushLPAREN RecordComponentPatternsopt PushRPAREN
+RecordStructurePattern ::= PushLPAREN RecordComponentPatternList PushRPAREN
+/.$putCase consumeRecordStructure(); $break ./
+/:$readableName RecordStructurePattern:/
+/:$compliance 19:/
+
+RecordComponentPatternsopt ::= $empty
+/.$putCase consumeRecordComponentPatternsopt(); $break ./
+/:$readableName RecordComponentsopt:/
+/:$compliance 19:/
+
+
+RecordComponentPatternList ::=  'Pattern'
+RecordComponentPatternList ::=  RecordComponentPatternList ',' 'Pattern'
+/.$putCase consumeRecordComponentPatternList();  $break ./
+/:$readableName RecordComponentPatternList:/
+/:$compliance 19:/
+
+-----------------------------------------------
+-- 19 preview feature : end of record patterns
 -----------------------------------------------
 
 ConstantDeclaration -> FieldDeclaration
@@ -1484,11 +1539,45 @@ SwitchLabelExpr ::= SwitchLabelCaseLhs BeginCaseExpr '->'
 /. $putCase consumeCaseLabelExpr(); $break ./
 /:$readableName SwitchLabelExpr:/
 
-SwitchLabelCaseLhs ::= 'case' ConstantExpressions
+SwitchLabelCaseLhs ::= 'case' CaseLabelElements
 /. $putCase consumeSwitchLabelCaseLhs(); $break ./
 /:$readableName SwitchLabelCaseLhs:/
 
 -- END SwitchExpression (JEP 325) --
+
+CaseLabelElements -> CaseLabelElement
+CaseLabelElements ::= CaseLabelElements ',' CaseLabelElement
+/.$putCase consumeCaseLabelElements(); $break ./
+/:$readableName CaseLabelElements:/
+
+-- Production name hardcoded in parser. Must be ::= and not -> (need to hook at cCLE)
+CaseLabelElement ::= ConstantExpression
+/.$putCase consumeCaseLabelElement(CaseLabelKind.CASE_EXPRESSION); $break ./
+/:$readableName CaseLabelElement:/
+
+ -- following 'null' in CASE_EXPRESSION - passes through existing grammar
+ -- CaseLabelElement ->  'null'
+  
+CaseLabelElement ::= 'default'
+/.$putCase consumeCaseLabelElement(CaseLabelKind.CASE_DEFAULT); $break ./
+/:$readableName CaseLabelElement:/
+
+CaseLabelElement ::= CaseLabelElementPattern
+/.$putCase consumeCaseLabelElement(CaseLabelKind.CASE_PATTERN); $break ./
+/:$readableName CaseLabelElement:/
+
+CaseLabelElement ::=  CaseLabelElementPattern Guard
+/.$putCase consumeCaseLabelElement(CaseLabelKind.CASE_PATTERN); $break ./
+/:$readableName CaseLabelElement:/
+
+CaseLabelElementPattern ::= BeginCaseElement Pattern
+/.$putCase consumeCaseLabelElementPattern(); $break ./
+/:$readableName CaseLabelElementPattern:/
+
+Guard ::= RestrictedIdentifierWhen Expression
+/.$putCase consumeGuard(); $break ./
+/:$readableName Guard:/
+/:$compliance 19:/
 
 YieldStatement ::= RestrictedIdentifierYield Expression ;
 /.$putCase consumeStatementYield() ; $break ./
@@ -1621,6 +1710,11 @@ Resource ::= Modifiers Type PushRealModifiers VariableDeclaratorId EnterVariable
 
 Resource ::= Name
 /.$putCase consumeResourceAsLocalVariable(); $break ./
+/:$readableName Resource:/
+/:$compliance 1.9:/
+
+Resource ::= 'this'
+/.$putCase consumeResourceAsThis(); $break ./
 /:$readableName Resource:/
 /:$compliance 1.9:/
 
@@ -2199,11 +2293,6 @@ Expressionopt ::= $empty
 /.$putCase consumeEmptyExpression(); $break ./
 Expressionopt -> Expression
 /:$readableName Expression:/
-
-ConstantExpressions -> ConstantExpression
-ConstantExpressions ::= ConstantExpressions ',' ConstantExpression
-/.$putCase consumeConstantExpressions(); $break ./
-/:$readableName ConstantExpressions:/
 
 ConstantExpression -> Expression
 /:$readableName ConstantExpression:/

@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2014, 2019 Mateusz Matela and others.
+ * Copyright (c) 2014, 2022 Mateusz Matela and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 
-import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.ASTVisitor;
 import org.eclipse.jdt.core.dom.Annotation;
@@ -57,6 +56,7 @@ import org.eclipse.jdt.core.dom.ExpressionMethodReference;
 import org.eclipse.jdt.core.dom.ExpressionStatement;
 import org.eclipse.jdt.core.dom.FieldDeclaration;
 import org.eclipse.jdt.core.dom.ForStatement;
+import org.eclipse.jdt.core.dom.GuardedPattern;
 import org.eclipse.jdt.core.dom.IfStatement;
 import org.eclipse.jdt.core.dom.ImportDeclaration;
 import org.eclipse.jdt.core.dom.InfixExpression;
@@ -76,6 +76,7 @@ import org.eclipse.jdt.core.dom.OpensDirective;
 import org.eclipse.jdt.core.dom.PackageDeclaration;
 import org.eclipse.jdt.core.dom.ParameterizedType;
 import org.eclipse.jdt.core.dom.ParenthesizedExpression;
+import org.eclipse.jdt.core.dom.PatternInstanceofExpression;
 import org.eclipse.jdt.core.dom.PostfixExpression;
 import org.eclipse.jdt.core.dom.PrefixExpression;
 import org.eclipse.jdt.core.dom.ProvidesDirective;
@@ -181,15 +182,19 @@ public class SpacePreparator extends ASTVisitor {
 		List<TypeParameter> typeParameters = node.typeParameters();
 		handleTypeParameters(typeParameters);
 
-		if (!node.isInterface() && !node.superInterfaceTypes().isEmpty()) {
-			// fix for: class A<E> extends ArrayList<String>implements Callable<String>
-			handleToken(node.getName(), TokenNameimplements, true, false);
-		}
+		if (!node.superInterfaceTypes().isEmpty())
+			handleTokenAfter(node.getName(), node.isInterface() ? TokenNameextends : TokenNameimplements, true, true);
+		if (node.getSuperclassType() != null)
+			handleTokenAfter(node.getName(), TokenNameextends, true, true);
+		if (!node.permittedTypes().isEmpty())
+			handleTokenAfter(node.getName(), TokenNameRestrictedIdentifierpermits, true, true);
 
 		handleToken(node.getName(), TokenNameLBRACE,
 				this.options.insert_space_before_opening_brace_in_type_declaration, false);
 		handleCommas(node.superInterfaceTypes(), this.options.insert_space_before_comma_in_superinterfaces,
 				this.options.insert_space_after_comma_in_superinterfaces);
+		handleCommas(node.permittedTypes(), this.options.insert_space_before_comma_in_permitted_types,
+				this.options.insert_space_after_comma_in_permitted_types);
 		return true;
 	}
 
@@ -262,18 +267,19 @@ public class SpacePreparator extends ASTVisitor {
 		}
 
 		List<SingleVariableDeclaration> components = node.recordComponents();
-		if (handleEmptyParens(node, this.options.insert_space_between_empty_parens_in_constructor_declaration)) {
-			handleToken(node, TokenNameLPAREN,
+		ASTNode nodeBeforeLParen = typeParameters.isEmpty() ? node.getName()
+				: typeParameters.get(typeParameters.size() - 1);
+		ASTNode nodeBeforeRParen = components.isEmpty() ? nodeBeforeLParen
+				: components.get(components.size() - 1);
+		if (handleEmptyParens(nodeBeforeLParen, this.options.insert_space_between_empty_parens_in_constructor_declaration)) {
+			handleTokenAfter(nodeBeforeLParen, TokenNameLPAREN,
 					this.options.insert_space_before_opening_paren_in_record_declaration, false);
 		} else {
-			handleToken(node, TokenNameLPAREN,
+			handleTokenAfter(nodeBeforeLParen, TokenNameLPAREN,
 					this.options.insert_space_before_opening_paren_in_record_declaration,
 					this.options.insert_space_after_opening_paren_in_record_declaration);
-
-			if (this.options.insert_space_before_closing_paren_in_record_declaration) {
-				ASTNode nodeBeforeBrace = components.isEmpty() ? node.getName() : components.get(components.size() - 1);
-				handleTokenAfter(nodeBeforeBrace, TokenNameRPAREN, true, false);
-			}
+			handleTokenAfter(nodeBeforeRParen, TokenNameRPAREN,
+					this.options.insert_space_before_closing_paren_in_record_declaration, false);
 		}
 		handleCommas(components, this.options.insert_space_before_comma_in_record_components,
 				this.options.insert_space_after_comma_in_record_components);
@@ -363,7 +369,8 @@ public class SpacePreparator extends ASTVisitor {
 					this.options.insert_space_after_opening_angle_bracket_in_type_parameters);
 			handleTokenAfter(typeParameters.get(typeParameters.size() - 1), TokenNameGREATER,
 					this.options.insert_space_before_closing_angle_bracket_in_type_parameters,
-					this.options.insert_space_after_closing_angle_bracket_in_type_parameters);
+					typeParameters.get(0).getParent() instanceof RecordDeclaration ? false
+							: this.options.insert_space_after_closing_angle_bracket_in_type_parameters);
 			handleCommas(typeParameters, this.options.insert_space_before_comma_in_type_parameters,
 					this.options.insert_space_after_comma_in_type_parameters);
 		}
@@ -435,10 +442,9 @@ public class SpacePreparator extends ASTVisitor {
 		return true;
 	}
 
-	@SuppressWarnings("deprecation")
 	@Override
 	public boolean visit(SwitchCase node) {
-		if (node.getAST().apiLevel() > AST.JLS13 && node.isSwitchLabeledRule()) {
+		if (node.isSwitchLabeledRule()) {
 			handleToken(this.tm.lastTokenIn(node, TokenNameARROW),
 					node.isDefault() ? this.options.insert_space_before_arrow_in_switch_default
 							: this.options.insert_space_before_arrow_in_switch_case,
@@ -452,11 +458,15 @@ public class SpacePreparator extends ASTVisitor {
 		}
 		if (!node.isDefault()) {
 			handleToken(node, TokenNamecase, false, true);
-			if (node.getAST().apiLevel() > AST.JLS13) {
-				handleCommas(node.expressions(), this.options.insert_space_before_comma_in_switch_case_expressions,
+			handleCommas(node.expressions(), this.options.insert_space_before_comma_in_switch_case_expressions,
 					this.options.insert_space_after_comma_in_switch_case_expressions);
-			}
 		}
+		return true;
+	}
+
+	@Override
+	public boolean visit(GuardedPattern node) {
+		handleTokenAfter(node.getPattern(), TokenNameRestrictedIdentifierWhen, true, true);
 		return true;
 	}
 
@@ -1091,6 +1101,12 @@ public class SpacePreparator extends ASTVisitor {
 
 	@Override
 	public boolean visit(InstanceofExpression node) {
+		handleTokenAfter(node.getLeftOperand(), TokenNameinstanceof, true, true);
+		return true;
+	}
+
+	@Override
+	public boolean visit(PatternInstanceofExpression node) {
 		handleTokenAfter(node.getLeftOperand(), TokenNameinstanceof, true, true);
 		return true;
 	}

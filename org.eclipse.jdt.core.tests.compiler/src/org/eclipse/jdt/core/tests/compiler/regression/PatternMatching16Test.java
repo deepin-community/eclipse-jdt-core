@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2020, 2021 IBM Corporation and others.
+ * Copyright (c) 2020, 2022 IBM Corporation and others.
  * All rights reserved. This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License v1.0
  * which accompanies this distribution, and is available at
@@ -15,6 +15,7 @@ package org.eclipse.jdt.core.tests.compiler.regression;
 import java.io.IOException;
 import java.util.Map;
 
+import org.eclipse.jdt.internal.compiler.classfmt.ClassFileConstants;
 import org.eclipse.jdt.core.util.ClassFileBytesDisassembler;
 import org.eclipse.jdt.core.util.ClassFormatException;
 import org.eclipse.jdt.internal.compiler.impl.CompilerOptions;
@@ -27,7 +28,7 @@ public class PatternMatching16Test extends AbstractRegressionTest {
 	static {
 //		TESTS_NUMBERS = new int [] { 40 };
 //		TESTS_RANGE = new int[] { 1, -1 };
-//		TESTS_NAMES = new String[] { "test063b" };
+//		TESTS_NAMES = new String[] { "testBug575035" };
 	}
 
 	public static Class<?> testClass() {
@@ -42,18 +43,16 @@ public class PatternMatching16Test extends AbstractRegressionTest {
 	// Enables the tests to run individually
 	protected Map<String, String> getCompilerOptions(boolean preview) {
 		Map<String, String> defaultOptions = super.getCompilerOptions();
-		defaultOptions.put(CompilerOptions.OPTION_Compliance, CompilerOptions.VERSION_16);
-		defaultOptions.put(CompilerOptions.OPTION_Source, CompilerOptions.VERSION_16);
-		defaultOptions.put(CompilerOptions.OPTION_TargetPlatform, CompilerOptions.VERSION_16);
-		defaultOptions.put(CompilerOptions.OPTION_EnablePreviews,
-				preview ? CompilerOptions.ENABLED : CompilerOptions.DISABLED);
-		defaultOptions.put(CompilerOptions.OPTION_ReportPreviewFeatures, CompilerOptions.WARNING);
+		if (this.complianceLevel >= ClassFileConstants.getLatestJDKLevel()
+				&& preview) {
+			defaultOptions.put(CompilerOptions.OPTION_EnablePreviews, CompilerOptions.ENABLED);
+		}
 		return defaultOptions;
 	}
 
 	@Override
 	protected void runConformTest(String[] testFiles, String expectedOutput, Map<String, String> customOptions) {
-		if(!isJRE15Plus)
+		if(!isJRE16Plus)
 			return;
 		runConformTest(testFiles, expectedOutput, customOptions, new String[] {"--enable-preview"}, JAVAC_OPTIONS);
 	}
@@ -91,7 +90,7 @@ public class PatternMatching16Test extends AbstractRegressionTest {
 				"1. ERROR in X1.java (at line 3)\n" +
 				"	if (obj instanceof String s) {\n" +
 				"	                   ^^^^^^^^\n" +
-				"The Java feature 'Pattern Matching in instanceof Expressions' is only available with source level "+ AbstractRegressionTest.PREVIEW_ALLOWED_LEVEL +" and above\n" +
+				"The Java feature 'Pattern Matching in instanceof Expressions' is only available with source level 16 and above\n" +
 				"----------\n",
 				null,
 				true,
@@ -101,6 +100,8 @@ public class PatternMatching16Test extends AbstractRegressionTest {
 		options.put(CompilerOptions.OPTION_TargetPlatform, CompilerOptions.VERSION_16);
 	}
 	public void test000b() {
+		if (this.complianceLevel < ClassFileConstants.getLatestJDKLevel())
+			return;
 		Map<String, String> options = getCompilerOptions(true);
 		options.put(CompilerOptions.OPTION_Compliance, CompilerOptions.VERSION_14);
 		options.put(CompilerOptions.OPTION_Source, CompilerOptions.VERSION_14);
@@ -119,7 +120,7 @@ public class PatternMatching16Test extends AbstractRegressionTest {
 				"1. ERROR in X1.java (at line 0)\n" +
 				"	public class X1 {\n" +
 				"	^\n" +
-				"Preview features enabled at an invalid source release level 14, preview can be enabled only at source level "+AbstractRegressionTest.PREVIEW_ALLOWED_LEVEL+"\n" +
+				"Preview features enabled at an invalid source release level 14, preview can be enabled only at source level "+PREVIEW_ALLOWED_LEVEL+"\n" +
 				"----------\n",
 				null,
 				true,
@@ -1029,6 +1030,7 @@ public class PatternMatching16Test extends AbstractRegressionTest {
 				options);
 	}
 	/* Test that we report subtypes of pattern variables used in the same stmt
+	 * As of Java 19, we no longer report error for the above
 	 */
 	public void test020() {
 		Map<String, String> options = getCompilerOptions(true);
@@ -1041,15 +1043,15 @@ public class PatternMatching16Test extends AbstractRegressionTest {
 						"  }\n" +
 						"  public static void foo(Object[] o) {\n" +
 						"		boolean b = (o instanceof String[] s) && s instanceof CharSequence[] s2;\n" +
-						"		System.out.print(b);\n" +
+						"		System.out.print(b1);\n" +
 						"	}\n" +
 						"}\n",
 				},
 				"----------\n" +
-				"1. ERROR in X20.java (at line 6)\n" +
-				"	boolean b = (o instanceof String[] s) && s instanceof CharSequence[] s2;\n" +
-				"	                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n" +
-				"Expression type cannot be a subtype of the Pattern type\n" +
+				"1. ERROR in X20.java (at line 7)\n" +
+				"	System.out.print(b1);\n" +
+				"	                 ^^\n" +
+				"b1 cannot be resolved to a variable\n" +
 				"----------\n",
 				"",
 				null,
@@ -2417,16 +2419,16 @@ public class PatternMatching16Test extends AbstractRegressionTest {
 						"        return true;\n" +
 						"    }\n" +
 						"	public static void main(String argv[]) {\n" +
-						"		System.out.println(\"\");\n" +
+						"		System.out.println(abc);\n" +
 						"	}\n" +
 						"}\n",
 				},
 				"----------\n" +
-					"1. ERROR in X.java (at line 4)\n" +
-					"	if (null instanceof T t) {\n" +
-					"	    ^^^^^^^^^^^^^^^^^^^\n" +
-					"Expression type cannot be a subtype of the Pattern type\n" +
-					"----------\n",
+				"1. ERROR in X.java (at line 10)\n" +
+				"	System.out.println(abc);\n" +
+				"	                   ^^^\n" +
+				"abc cannot be resolved to a variable\n" +
+				"----------\n",
 				"",
 				null,
 				true,
@@ -3861,6 +3863,31 @@ public class PatternMatching16Test extends AbstractRegressionTest {
 				options);
 
 	}
+	public void testBug573880() {
+		if (this.complianceLevel < ClassFileConstants.JDK17)
+			return;
+		Map<String, String> compilerOptions = getCompilerOptions(true);
+		runNegativeTest(
+				new String[] {
+						"X.java",
+							"public class X {\n"
+							+ "	public void foo(Object o) {\n"
+							+ "		if (o instanceof var s) {\n"
+							+ "			System.out.println(s);\n"
+							+ "		}\n"
+							+ "	}\n"
+							+ "}",
+				},
+				"----------\n" +
+				"1. ERROR in X.java (at line 3)\n" +
+				"	if (o instanceof var s) {\n" +
+				"	                 ^^^\n" +
+				"\'var\' is not allowed here\n" +
+				"----------\n",
+				null,
+				true,
+				compilerOptions);
+	}
     public void testBug574906() {
         Map<String, String> options = getCompilerOptions(false);
         runConformTest(
@@ -3901,59 +3928,55 @@ public class PatternMatching16Test extends AbstractRegressionTest {
     			"        }\n" +
     		    "    }\n" +
     			"}";
-    	String expectedOutput = ""
-    			+ "  // Method descriptor #15 ([Ljava/lang/String;)V\n"
-    			+ "  // Stack: 4, Locals: 4\n"
-    			+ "  public static void main(String[] args);\n"
-    			+ "     0  ldc <String \"OK: \"> [16]\n"
-    			+ "     2  astore_1 [y]\n"
-    			+ "     3  ldc <String \"local\"> [18]\n"
-    			+ "     5  astore_3 [ instanceOfPatternExpressionValue]\n"
-    			+ "     6  aload_3 [ instanceOfPatternExpressionValue]\n"
-    			+ "     7  instanceof String [20]\n"
-    			+ "    10  ifeq 50\n"
-    			+ "    13  aload_3 [ instanceOfPatternExpressionValue]\n"
-    			+ "    14  checkcast String [20]\n"
-    			+ "    17  dup\n"
-    			+ "    18  astore_2\n"
-    			+ "    19  aload_3\n"
-    			+ "    20  checkcast String [20]\n"
-    			+ "    23  if_acmpne 50\n"
-    			+ "    26  getstatic System.out : PrintStream [22]\n"
-    			+ "    29  new StringBuilder [28]\n"
-    			+ "    32  dup\n"
-    			+ "    33  aload_1 [y]\n"
-    			+ "    34  invokestatic String.valueOf(Object) : String [30]\n"
-    			+ "    37  invokespecial StringBuilder(String) [34]\n"
-    			+ "    40  aload_2 [x]\n"
-    			+ "    41  invokevirtual StringBuilder.append(String) : StringBuilder [37]\n"
-    			+ "    44  invokevirtual StringBuilder.toString() : String [41]\n"
-    			+ "    47  invokevirtual PrintStream.println(String) : void [45]\n"
-    			+ "    50  return\n"
-    			+ "      Line numbers:\n"
-    			+ "        [pc: 0, line: 13]\n"
-    			+ "        [pc: 3, line: 14]\n"
-    			+ "        [pc: 26, line: 15]\n"
-    			+ "        [pc: 50, line: 17]\n"
-    			+ "      Local variable table:\n"
-    			+ "        [pc: 0, pc: 51] local: args index: 0 type: String[]\n"
-    			+ "        [pc: 3, pc: 51] local: y index: 1 type: String\n"
-    			+ "        [pc: 26, pc: 50] local: x index: 2 type: String\n"
-    			+ "        [pc: 6, pc: 20] local:  instanceOfPatternExpressionValue index: 3 type: Object\n"
-    			+ "      Stack map table: number of frames 1\n"
-    			+ "        [pc: 50, append: {String}]\n"
-    			+ "    RuntimeVisibleTypeAnnotations: \n"
-    			+ "      #59 @Type(\n"
-    			+ "        target type = 0x40 LOCAL_VARIABLE\n"
-    			+ "        local variable entries:\n"
-    			+ "          [pc: 3, pc: 51] index: 1\n"
-    			+ "      )\n"
-    			+ "      #59 @Type(\n"
-    			+ "        target type = 0x40 LOCAL_VARIABLE\n"
-    			+ "        local variable entries:\n"
-    			+ "          [pc: 26, pc: 50] index: 2\n"
-    			+ "      )\n"
-    			+ "\n";
+    	String expectedOutput =  "  public static void main(String[] args);\n" +
+    					"     0  ldc <String \"OK: \"> [16]\n" +
+    					"     2  astore_1 [y]\n" +
+    					"     3  ldc <String \"local\"> [18]\n" +
+    					"     5  astore 4\n" +
+    					"     7  aload 4\n" +
+    					"     9  instanceof String [20]\n" +
+    					"    12  ifeq 54\n" +
+    					"    15  aload 4\n" +
+    					"    17  checkcast String [20]\n" +
+    					"    20  dup\n" +
+    					"    21  astore_2\n" +
+    					"    22  aload 4\n" +
+    					"    24  checkcast String [20]\n" +
+    					"    27  if_acmpne 54\n" +
+    					"    30  getstatic System.out : PrintStream [22]\n" +
+    					"    33  new StringBuilder [28]\n" +
+    					"    36  dup\n" +
+    					"    37  aload_1 [y]\n" +
+    					"    38  invokestatic String.valueOf(Object) : String [30]\n" +
+    					"    41  invokespecial StringBuilder(String) [34]\n" +
+    					"    44  aload_2 [x]\n" +
+    					"    45  invokevirtual StringBuilder.append(String) : StringBuilder [37]\n" +
+    					"    48  invokevirtual StringBuilder.toString() : String [41]\n" +
+    					"    51  invokevirtual PrintStream.println(String) : void [45]\n" +
+    					"    54  return\n" +
+    					"      Line numbers:\n" +
+    					"        [pc: 0, line: 13]\n" +
+    					"        [pc: 3, line: 14]\n" +
+    					"        [pc: 30, line: 15]\n" +
+    					"        [pc: 54, line: 17]\n" +
+    					"      Local variable table:\n" +
+    					"        [pc: 0, pc: 55] local: args index: 0 type: String[]\n" +
+    					"        [pc: 3, pc: 55] local: y index: 1 type: String\n" +
+    					"        [pc: 30, pc: 54] local: x index: 2 type: String\n" +
+    					"      Stack map table: number of frames 1\n" +
+    					"        [pc: 54, append: {String}]\n" +
+    					"    RuntimeVisibleTypeAnnotations: \n" +
+    					"      #57 @Type(\n" +
+    					"        target type = 0x40 LOCAL_VARIABLE\n" +
+    					"        local variable entries:\n" +
+    					"          [pc: 3, pc: 55] index: 1\n" +
+    					"      )\n" +
+    					"      #57 @Type(\n" +
+    					"        target type = 0x40 LOCAL_VARIABLE\n" +
+    					"        local variable entries:\n" +
+    					"          [pc: 30, pc: 54] index: 2\n" +
+    					"      )\n" +
+    					"\n";
     	checkClassFile("Test", source, expectedOutput, ClassFileBytesDisassembler.DETAILED | ClassFileBytesDisassembler.COMPACT);
         runConformTest(
                 new String[] {
@@ -3964,4 +3987,134 @@ public class PatternMatching16Test extends AbstractRegressionTest {
                 options);
 
     }
+	public void testBug578628_1() {
+		if (this.complianceLevel < ClassFileConstants.JDK18)
+			return;
+		runNegativeTest(
+				new String[] {
+						"X.java",
+							"public class X {\n"
+							+ "    public static Object str = \"a\";\n"
+							+ "    public static void foo() {\n"
+							+ "    	if (str instanceof (String a && a == null)) {\n"
+							+ "            System.out.println(true);\n"
+							+ "        } else {\n"
+							+ "        	System.out.println(false);\n"
+							+ "        }\n"
+							+ "    } \n"
+							+ "    public static void main(String[] argv) {\n"
+							+ "    	foo();\n"
+							+ "    }\n"
+							+ "}",
+				},
+				"----------\n" +
+				"1. ERROR in X.java (at line 4)\n" +
+				"	if (str instanceof (String a && a == null)) {\n" +
+				"	                           ^\n" +
+				"Syntax error, insert \")\" to complete ParenthesizedPattern\n" +
+				"----------\n" +
+				"2. ERROR in X.java (at line 4)\n" +
+				"	if (str instanceof (String a && a == null)) {\n" +
+				"	                                          ^\n" +
+				"Syntax error on token \")\", delete this token\n" +
+				"----------\n",
+				false);
+	}
+	public void testBug578628_1a() {
+		if (this.complianceLevel < ClassFileConstants.JDK18)
+			return;
+		Map<String, String> compilerOptions = getCompilerOptions(true);
+		runConformTest(
+				new String[] {
+						"X.java",
+							"public class X {\n"
+							+ "    public static Object str = \"a\";\n"
+							+ "    public static void foo() {\n"
+							+ "    	if (str instanceof String a && a == null) {\n"
+							+ "            System.out.println(true);\n"
+							+ "        } else {\n"
+							+ "        	System.out.println(false);\n"
+							+ "        }\n"
+							+ "    } \n"
+							+ "    public static void main(String[] argv) {\n"
+							+ "    	foo();\n"
+							+ "    }\n"
+							+ "}",
+				},
+				"false",
+				compilerOptions);
+	}
+	public void testBug578628_2() {
+		if (this.complianceLevel < ClassFileConstants.JDK18)
+			return;
+		Map<String, String> compilerOptions = getCompilerOptions(true);
+		runConformTest(
+				new String[] {
+						"X.java",
+							"public class X {\n"
+							+ "    public static Object str = \"a\";\n"
+							+ "    public static void foo() {\n"
+							+ "    	if (str instanceof String a && a != null) {\n"
+							+ "            System.out.println(true);\n"
+							+ "        } else {\n"
+							+ "        	System.out.println(false);\n"
+							+ "        }\n"
+							+ "    } \n"
+							+ "    public static void main(String[] argv) {\n"
+							+ "    	foo();\n"
+							+ "    }\n"
+							+ "}",
+				},
+				"true",
+				compilerOptions);
+	}
+	public void testBug578628_3() {
+		if (this.complianceLevel < ClassFileConstants.JDK18)
+			return;
+		Map<String, String> compilerOptions = getCompilerOptions(true);
+		runConformTest(
+				new String[] {
+						"X.java",
+							"public class X {\n"
+							+ "    public static Object str = \"a\";\n"
+							+ "    public static void foo() {\n"
+							+ "    	bar(str instanceof String a && a == null);\n"
+							+ "    } \n"
+							+ "    public static void bar(boolean arg) {\n"
+							+ "    	System.out.println(arg);\n"
+							+ "    }\n"
+							+ "    public static void main(String[] argv) {\n"
+							+ "    	foo();\n"
+							+ "    }\n"
+							+ "}",
+				},
+				"false",
+				compilerOptions);
+	}
+	public void testBug578628_4() {
+		if (this.complianceLevel < ClassFileConstants.JDK19)
+			return;
+		Map<String, String> compilerOptions = getCompilerOptions(true);
+		runConformTest(
+				new String[] {
+						"X.java",
+							"public class X {\n"
+							+ "    public static Object str = \"a\";\n"
+							+ "public static void foo() {\n"
+							+ "    	boolean b = switch (str) {\n"
+							+ "    		case String s -> {\n"
+							+ "    			yield (str instanceof String a && a != null);\n"
+							+ "    		}\n"
+							+ "    		default -> false;\n"
+							+ "    	};\n"
+							+ "    	System.out.println(b);\n"
+							+ "    }\n"
+							+ "    public static void main(String[] argv) {\n"
+							+ "    	foo();\n"
+							+ "    }\n"
+							+ "}",
+				},
+				"true",
+				compilerOptions);
+	}
 }

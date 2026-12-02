@@ -7,12 +7,12 @@
  * https://www.eclipse.org/legal/epl-2.0/
  *
  * SPDX-License-Identifier: EPL-2.0
- *
  * Contributors:
  *     IBM Corporation - initial API and implementation
  *******************************************************************************/
 package org.eclipse.jdt.core.tests.dom;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertNotEquals;
 
 import java.util.List;
@@ -53,6 +53,7 @@ public class ASTConverter_16Test extends ConverterTestSetup {
 
 	ICompilationUnit workingCopy;
 
+	@SuppressWarnings("deprecation")
 	public void setUpSuite() throws Exception {
 		super.setUpSuite();
 		this.ast = AST.newAST(getAST16(), false);
@@ -73,6 +74,7 @@ public class ASTConverter_16Test extends ConverterTestSetup {
 		return buildModelTestSuite(ASTConverter_16Test.class);
 	}
 
+	@SuppressWarnings("deprecation")
 	static int getAST16() {
 		return AST.JLS16;
 	}
@@ -489,6 +491,9 @@ public class ASTConverter_16Test extends ConverterTestSetup {
 		for (IMethodBinding mBinding : mBindings) {
 			if (mBinding.getName().equals("X") || mBinding.getName().equals("foo")) {
 				assertFalse("foo is not a synthetic method", mBinding.isSyntheticRecordMethod());
+				if (mBinding.getName().equals("X")) {
+					assertArrayEquals(mBinding.getParameterNames(), new String[] { "myComp" });
+				}
 			} else {
 				assertTrue("expected a synthetic method", mBinding.isSyntheticRecordMethod());
 			}
